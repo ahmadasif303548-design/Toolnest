@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ToolNest — All-in-One Free Online Tools Hub</title>
+    <meta name="description" content="Free, fast, privacy-first online tools that run directly in your browser. Compress images, count words, generate passwords & QR codes, calculate percentages and age.">
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- QRCode.js CDN for client-side QR Code generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        /* Smooth custom scrollbar & subtle transitions */
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Inter', sans-serif; }
+        .tool-card { transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
+        .tool-card:hover { transform: translateY(-2px); }
+        #qrcode-container img, #qrcode-container canvas {
+            margin: 0 auto;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        /* Custom Range Slider Styling */
+        input[type=range] {
+            accent-color: #4f46e5;
+        }
+        /* Toast Animation */
+        @keyframes slideUp {
+            from { opacity: 0; transform: translate(-50%, 16px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+        .toast-show { animation: slideUp 0.25s ease-out forwards; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-40 w-full backdrop-blur-md bg-white/85 dark:bg-slate-900/85 border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <!-- Logo -->
+            <a href="#" onclick="showHome(); return false;" class="flex items-center gap-2.5 group">
+                <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm group-hover:bg-brand-700 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+                    </svg>
+                </div>
+                <span class="text-xl font-extrabold tracking-tight">Tool<span class="text-brand-600 dark:text-brand-500">Nest</span></span>
+            </a>
+
+            <!-- Right Actions -->
+            <div class="flex items-center gap-3">
+                <button onclick="showHome()" class="hidden sm:inline-flex items-center px-3 py-1.5 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 transition">
+                    All Tools
+                </button>
+                <!-- Dark / Light Mode Toggle -->
+                <button id="theme-toggle" aria-label="Toggle Dark Mode" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                    <!-- Sun Icon (shown in dark mode) -->
+                    <svg id="sun-icon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                    </svg>
+                    <!-- Moon Icon (shown in light mode) -->
+                    <svg id="moon-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+
+        <!-- Hero Section -->
+        <section id="hero-section" class="text-center max-w-3xl mx-auto mb-10 sm:mb-14">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400 text-xs font-semibold mb-4 border border-brand-100 dark:border-brand-500/20">
+                <span>100% Free &bull; Runs Locally in Your Browser</span>
+            </div>
+            <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight mb-4">
+                Every Everyday Tool, <span class="text-brand-600 dark:text-brand-500">One Fast Hub.</span>
+            </h1>
+            <p class="text-base sm:text-lg text-slate-600 dark:text-slate-400 mb-8">
+                Instant, private, and free utilities for images, text, passwords, QR codes, and calculations — zero sign-ups, zero uploads to any server.
+            </p>
+
+            <!-- Live Search Bar -->
+            <div class="relative max-w-xl mx-auto">
+                <svg class="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+                </svg>
+                <input
+                    id="tool-search"
+                    type="text"
+                    placeholder="Search tools (e.g., image, word, password, qr, age)..."
+                    class="w-full pl-12 pr-4 py-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 text-sm sm:text-base transition"
+                >
+            </div>
+        </section>
+
+        <!-- [AD SLOT READY: Responsive Leaderboard / Banner 728x90 or Auto] -->
+
+        <!-- Tool Grid / Selector -->
+        <section id="tools-grid-section" class="mb-12">
+            <div id="tools-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- Cards are rendered dynamically via JavaScript -->
+            </div>
+            <div id="no-results" class="hidden text-center py-12 text-slate-500 dark:text-slate-400">
+                No tools found matching your search. Try another keyword.
+            </div>
+        </section>
+
+        <!-- Active Tool Workspace -->
+        <section id="workspace-section" class="hidden max-w-4xl mx-auto">
+            <!-- Back Button -->
+            <div class="flex items-center justify-between mb-6">
+                <button onclick="showHome()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                    Back to All Tools
+                </button>
+                <span class="text-xs font-medium px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20">
+                    Client-Side &bull; Private
+                </span>
+            </div>
+
+            <!-- Workspace Card Container -->
+            <div id="workspace-card" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-sm">
+                <!-- Dynamic Tool HTML gets injected here -->
+            </div>
+
+            <!-- [AD SLOT READY: Responsive Rectangle / In-Content Unit] -->
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 dark:text-slate-400">
+            <div class="flex items-center gap-2">
+                <span class="font-bold text-slate-800 dark:text-slate-200">ToolNest</span>
+                <span>&copy; <span id="current-year"></span>. All rights reserved.</span>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-5">
+                <a href="#about" onclick="showToast('ToolNest runs 100% in your browser for maximum speed & privacy.'); return false;" class="hover:text-brand-600 dark:hover:text-brand-400 transition">About</a>
+                <a href="#privacy" onclick="showToast('Privacy Policy: Your files and data never leave your device.'); return false;" class="hover:text-brand-600 dark:hover:text-brand-400 transition">Privacy Policy</a>
+                <a href="#terms" onclick="showToast('Terms: All tools are provided free of charge for personal & commercial use.'); return false;" class="hover:text-brand-600 dark:hover:text-brand-400 transition">Terms</a>
+                <a href="#contact" onclick="showToast('Contact: hello@toolnest.example'); return false;" class="hover:text-brand-600 dark:hover:text-brand-400 transition">Contact</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Toast Notification (replaces alert/confirm) -->
+    <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-medium shadow-xl"></div>
+
+    <!-- Application Logic -->
+    <script>
+        // Set dynamic year
+        document.getElementById('current-year').textContent = new Date().getFullYear();
+
+        // ---------- Theme Toggle Logic ----------
+        const htmlEl = document.documentElement;
+        const themeBtn = document.getElementById('theme-toggle');
+        const sunIcon = document.getElementById('sun-icon');
+        const moonIcon = document.getElementById('moon-icon');
+
+        function applyTheme(theme) {
+            if (theme === 'dark') {
+                htmlEl.classList.add('dark');
+                sunIcon.classList.remove('hidden');
+                moonIcon.classList.add('hidden');
+            } else {
+                htmlEl.classList.remove('dark');
+                sunIcon.classList.add('hidden');
+                moonIcon.classList.remove('hidden');
+            }
+            localStorage.setItem('toolnest-theme', theme);
+        }
+
+        const savedTheme = localStorage.getItem('toolnest-theme') ||
+            (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        applyTheme(savedTheme);
+
+        themeBtn.addEventListener('click', () => {
+            applyTheme(htmlEl.classList.contains('dark') ? 'light' : 'dark');
+        });
+
+        // ---------- Toast Notification Helper ----------
+        let toastTimer;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('hidden', 'toast-show');
+            void toast.offsetWidth; // trigger reflow
+            toast.classList.add('toast-show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2600);
+        }
+
+        // ---------- Clipboard Copy Helper (iFrame safe) ----------
+        function copyToClipboard(text, successMsg = 'Copied to clipboard!') {
+            if (!text) {
+                showToast('Nothing to copy!');
+                return;
+            }
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg);
+            } catch (err) {
+                showToast('Could not copy automatically.');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // ---------- Tool Registry ----------
+        const TOOLS = [
+            {
+                id: 'image-compressor',
+                title: 'Image Compressor & Resizer',
+                category: 'Image Tools',
+                description: 'Shrink PNG, JPG, and WebP file sizes and resize dimensions instantly with live before/after stats.',
+                keywords: 'image compress resize png jpg webp photo shrink size optimizer',
+                color: 'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
+                icon: `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>`
+            },
+            {
+                id: 'word-counter',
+                title: 'Word & Reading Time Counter',
+                category: 'Text Tools',
+                description: 'Count words, characters, sentences, paragraphs, reading time, and convert text case in one click.',
+                keywords: 'word counter character sentence paragraph reading time uppercase lowercase title case text',
+                color: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+                icon: `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>`
+            },
+            {
+                id: 'password-generator',
+                title: 'Strong Password Generator',
+                category: 'Security',
+                description: 'Create ultra-secure random passwords with custom length, symbols, numbers, and strength rating.',
+                keywords: 'password generator secure random key strength security',
+                color: 'bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400',
+                icon: `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>`
+            },
+            {
+                id: 'qr-generator',
+                title: 'QR Code Generator',
+                category: 'Utility',
+                description: 'Turn any URL, text, or contact info into a crisp, downloadable QR code PNG image in seconds.',
+                keywords: 'qr code generator barcode url link scan download png',
+                color: 'bg-sky-50 dark:bg-sky-500/10 text-sky-600 dark:text-sky-400',
+                icon: `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>`
+            },
+            {
+                id: 'percentage-calculator',
+                title: 'Percentage & Discount Calculator',
+                category: 'Calculators',
+                description: 'Calculate X% of Y, percentage increase/decrease, and final sale prices after discount.',
+                keywords: 'percentage discount calculator math price sale change increase decrease',
+                color: 'bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400',
+                icon: `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>`
+            },
+            {
+                id: 'age-calculator',
+                title: 'Exact Age Calculator',
+                category: 'Calculators',
+                description: 'Find your exact age in years, months, and days, plus a live countdown to your next birthday.',
+                keywords: 'age calculator birthday dob date of birth years months days countdown',
+                color: 'bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400',
+                icon: `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>`
+            }
+        ];
+
+        // ---------- Render Tool Grid ----------
+        const gridEl = document.getElementById('tools-grid');
+        const noResultsEl = document.getElementById('no-results');
+        const searchInput = document.getElementById('tool-search');
+
+        function renderGrid(filter = '') {
+            const q = filter.trim().toLowerCase();
+            const filtered = TOOLS.filter(t =>
+                t.title.toLowerCase().includes(q) ||
+                t.description.toLowerCase().includes(q) ||
+                t.category.toLowerCase().includes(q) ||
+                t.keywords.includes(q)
+            );
+
+            if (filtered.length === 0) {
+                gridEl.innerHTML = '';
+                noResultsEl.classList.remove('hidden');
+                return;
+            }
+            noResultsEl.classList.add('hidden');
+
+            gridEl.innerHTML = filtered.map(tool => `
+                <button onclick="openTool('${tool.id}')" class="tool-card text-left w-full p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand-500/50 dark:hover:border-brand-500/50 shadow-sm hover:shadow-md flex flex-col gap-4 group">
+                    <div class="flex items-center justify-between w-full">
+                        <div class="w-12 h-12 rounded-2xl ${tool.color} flex items-center justify-center">
+                            ${tool.icon}
+                        </div>
+                        <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                            ${tool.category}
+                        </span>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition mb-1.5">
+                            ${tool.title}
+                        </h3>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                            ${tool.description}
+                        </p>
+                    </div>
+                </button>
+            `).join('');
+        }
+
+        renderGrid();
+        searchInput.addEventListener('input', (e) => renderGrid(e.target.value));
+
+        // ---------- Navigation Views ----------
+        const heroSection = document.getElementById('hero-section');
+        const toolsGridSection = document.getElementById('tools-grid-section');
+        const workspaceSection = document.getElementById('workspace-section');
+        const workspaceCard = document.getElementById('workspace-card');
+
+        function showHome() {
+            workspaceSection.classList.add('hidden');
+            heroSection.classList.remove('hidden');
+            toolsGridSection.classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openTool(toolId) {
+            heroSection.classList.add('hidden');
+            toolsGridSection.classList.add('hidden');
+            workspaceSection.classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            if (toolId === 'image-compressor') initImageCompressor();
+            else if (toolId === 'word-counter') initWordCounter();
+            else if (toolId === 'password-generator') initPasswordGenerator();
+            else if (toolId === 'qr-generator') initQrGenerator();
+            else if (toolId === 'percentage-calculator') initPercentageCalculator();
+            else if (toolId === 'age-calculator') initAgeCalculator();
+        }
+
+        // ==========================================================
+        // TOOL 1: Image Compressor & Resizer
+        // ==========================================================
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function initImageCompressor() {
+            workspaceCard.innerHTML = `
+                <h2 class="text-2xl font-extrabold mb-1">Image Compressor & Resizer</h2>
+                <p class="text-sm text-slate-600 dark:text-slate-400 mb-6">Compress PNG, JPG, or WebP images locally using HTML5 Canvas — your files never leave your device.</p>
+
+                <label for="img-input" class="flex flex-col items-center justify-center w-full h-44 border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl cursor-pointer bg-slate-50 dark:bg-slate-800/40 hover:border-brand-500 transition mb-6">
+                    <svg class="w-10 h-10 text-slate-400 mb-2" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                    </svg>
+                    <p class="text-sm font-medium text-slate-700 dark:text-slate-300">Click to upload an image</p>
+                    <p class="text-xs text-slate-500 mt-1">Supports PNG, JPG, WebP</p>
+                    <input id="img-input" type="file" accept="image/png, image/jpeg, image/webp" class="hidden" />
+                </label>
+
+                <div id="img-controls" class="hidden space-y-6">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+                        <div>
+                            <div class="flex justify-between text-sm font-medium mb-2">
+                                <label for="img-quality">Compression Quality</label>
+                                <span id="img-quality-val" class="text-brand-600 dark:text-brand-400 font-bold">80%</span>
+                            </div>
+                            <input id="img-quality" type="range" min="10" max="100" value="80" class="w-full">
+                        </div>
+                        <div>
+                            <label for="img-max-width" class="block text-sm font-medium mb-2">Max Width (px, optional)</label>
+                            <input id="img-max-width" type="number" placeholder="Original width" min="100" max="6000" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
+                        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+                            <p class="text-xs text-slate-500 uppercase font-semibold">Original Size</p>
+                            <p id="orig-size" class="text-lg font-bold mt-1">-</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+                            <p class="text-xs text-slate-500 uppercase font-semibold">Compressed Size</p>
+                            <p id="comp-size" class="text-lg font-bold text-brand-600 dark:text-brand-400 mt-1">-</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20">
+                            <p class="text-xs text-emerald-700 dark:text-emerald-400 uppercase font-semibold">Saved</p>
+                            <p id="saved-pct" class="text-lg font-bold text-emerald-700 dark:text-emerald-400 mt-1">-</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col items-center gap-4">
+                        <img id="img-preview" alt="Compressed Preview" class="max-h-72 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm object-contain">
+                        <a id="img-download" download="compressed-image.jpg" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-sm transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            Download Compressed Image
+                        </a>
+                    </div>
+                </div>
+            `;
+
+            const input = document.getElementById('img-input');
+            const controls = document.getElementById('img-controls');
+            const qualitySlider = document.getElementById('img-quality');
+            const qualityVal = document.getElementById('img-quality-val');
+            const maxWidthInput = document.getElementById('img-max-width');
+            const origSizeEl = document.getElementById('orig-size');
+            const compSizeEl = document.getElementById('comp-size');
+            const savedPctEl = document.getElementById('saved-pct');
+            const previewEl = document.getElementById('img-preview');
+            const downloadEl = document.getElementById('img-download');
+
+            let currentFile = null;
+            let currentImg = new Image();
+
+            function processImage() {
+                if (!currentFile || !currentImg.src) return;
+                const quality = parseInt(qualitySlider.value, 10) / 100;
+                qualityVal.textContent = qualitySlider.value + '%';
+
+                let width = currentImg.naturalWidth;
+                let height = currentImg.naturalHeight;
+                const maxW = parseInt(maxWidthInput.value, 10);
+                if (maxW && maxW > 0 && width > maxW) {
+                    height = Math.round((height * maxW) / width);
+                    width = maxW;
+                }
+
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(currentImg, 0, 0, width, height);
+
+                const mimeType = currentFile.type === 'image/webp' ? 'image/webp' : 'image/jpeg';
+                const ext = mimeType === 'image/webp' ? 'webp' : 'jpg';
+                canvas.toBlob((blob) => {
+                    if (!blob) return;
+                    const url = URL.createObjectURL(blob);
+                    previewEl.src = url;
+                    downloadEl.href = url;
+                    downloadEl.download = `toolnest-${currentFile.name.replace(/\.[^/.]+$/, '')}.${ext}`;
+
+                    origSizeEl.textContent = formatBytes(currentFile.size);
+                    compSizeEl.textContent = formatBytes(blob.size);
+                    const diff = currentFile.size - blob.size;
+                    const pct = currentFile.size > 0 ? Math.round((diff / currentFile.size) * 100) : 0;
+                    savedPctEl.textContent = pct > 0 ? `${pct}% smaller` : '0%';
+                }, mimeType, quality);
+            }
+
+            input.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                currentFile = file;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    currentImg = new Image();
+                    currentImg.onload = () => {
+                        controls.classList.remove('hidden');
+                        processImage();
+                    };
+                    currentImg.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+
+            qualitySlider.addEventListener('input', processImage);
+            maxWidthInput.addEventListener('input', processImage);
+        }
+
+        // ==========================================================
+        // TOOL 2: Word, Character & Reading Time Counter
+        // ==========================================================
+        function initWordCounter() {
+            workspaceCard.innerHTML = `
+                <h2 class="text-2xl font-extrabold mb-1">Word & Reading Time Counter</h2>
+                <p class="text-sm text-slate-600 dark:text-slate-400 mb-6">Type or paste text below for instant analytics and one-click case conversion.</p>
+
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-5">
+                    <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 text-center">
+                        <p class="text-xs text-slate-500 font-semibold">Words</p>
+                        <p id="wc-words" class="text-xl font-extrabold text-brand-600 dark:text-brand-400 mt-0.5">0</p>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 text-center">
+                        <p class="text-xs text-slate-500 font-semibold">Characters</p>
+                        <p id="wc-chars" class="text-xl font-extrabold mt-0.5">0</p>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 text-center">
+                        <p class="text-xs text-slate-500 font-semibold">No Spaces</p>
+                        <p id="wc-nospace" class="text-xl font-extrabold mt-0.5">0</p>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 text-center">
+                        <p class="text-xs text-slate-500 font-semibold">Sentences</p>
+                        <p id="wc-sentences" class="text-xl font-extrabold mt-0.5">0</p>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 text-center col-span-2 sm:col-span-1">
+                        <p class="text-xs text-slate-500 font-semibold">Read Time</p>
+                        <p id="wc-time" class="text-xl font-extrabold mt-0.5">0m</p>
+                    </div>
+                </div>
+
+                <textarea id="wc-text" rows="8" placeholder="Start typing or paste your text here..." class="w-full p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm sm:text-base leading-relaxed mb-4"></textarea>
+
+                <div class="flex flex-wrap gap-2">
+                    <button id="btn-upper" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs sm:text-sm font-semibold transition">UPPERCASE</button>
+                    <button id="btn-lower" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs sm:text-sm font-semibold transition">lowercase</button>
+                    <button id="btn-title" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs sm:text-sm font-semibold transition">Title Case</button>
+                    <button id="btn-copy-wc" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold transition">Copy Text</button>
+                    <button id="btn-clear-wc" class="px-4 py-2 rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-500/20 text-xs sm:text-sm font-semibold transition ml-auto">Clear</button>
+                </div>
+            `;
+
+            const ta = document.getElementById('wc-text');
+            function updateStats() {
+                const text = ta.value;
+                const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+                const chars = text.length;
+                const noSpace = text.replace(/\s+/g, '').length;
+                const sentences = text.trim() ? (text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || []).filter(s => s.trim().length > 0).length : 0;
+                const readMin = Math.ceil(words / 200);
+
+                document.getElementById('wc-words').textContent = words;
+                document.getElementById('wc-chars').textContent = chars;
+                document.getElementById('wc-nospace').textContent = noSpace;
+                document.getElementById('wc-sentences').textContent = sentences;
+                document.getElementById('wc-time').textContent = words === 0 ? '0m' : `${readMin}m`;
+            }
+
+            ta.addEventListener('input', updateStats);
+            document.getElementById('btn-upper').addEventListener('click', () => { ta.value = ta.value.toUpperCase(); updateStats(); });
+            document.getElementById('btn-lower').addEventListener('click', () => { ta.value = ta.value.toLowerCase(); updateStats(); });
+            document.getElementById('btn-title').addEventListener('click', () => {
+                ta.value = ta.value.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+                updateStats();
+            });
+            document.getElementById('btn-copy-wc').addEventListener('click', () => copyToClipboard(ta.value, 'Text copied!'));
+            document.getElementById('btn-clear-wc').addEventListener('click', () => { ta.value = ''; updateStats(); });
+        }
+
+        // ==========================================================
+        // TOOL 3: Strong Password Generator
+        // ==========================================================
+        function initPasswordGenerator() {
+            workspaceCard.innerHTML = `
+                <h2 class="text-2xl font-extrabold mb-1">Strong Password Generator</h2>
+                <p class="text-sm text-slate-600 dark:text-slate-400 mb-6">Generate cryptographically strong, random passwords directly in your browser.</p>
+
+                <div class="flex items-center gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 mb-4">
+                    <input id="pw-output" type="text" readonly class="w-full bg-transparent font-mono text-lg sm:text-xl font-bold tracking-wider focus:outline-none text-slate-900 dark:text-white">
+                    <button id="pw-copy" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shrink-0 transition">Copy</button>
+                </div>
+
+                <div class="flex items-center justify-between mb-6">
+                    <span id="pw-strength" class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400">Strong</span>
+                    <button id="pw-generate" class="text-sm font-semibold text-brand-600 dark:text-brand-400 hover:underline">↻ Regenerate</button>
+                </div>
+
+                <div class="space-y-5 p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+                    <div>
+                        <div class="flex justify-between text-sm font-medium mb-2">
+                            <label for="pw-len">Password Length</label>
+                            <span id="pw-len-val" class="text-brand-600 dark:text-brand-400 font-bold">16</span>
+                        </div>
+                        <input id="pw-len" type="range" min="6" max="64" value="16" class="w-full">
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <label class="flex items-center gap-2 text-sm font-medium cursor-pointer"><input id="pw-upper" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded"> Uppercase</label>
+                        <label class="flex items-center gap-2 text-sm font-medium cursor-pointer"><input id="pw-lower" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded"> Lowercase</label>
+                        <label class="flex items-center gap-2 text-sm font-medium cursor-pointer"><input id="pw-num" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded"> Numbers</label>
+                        <label class="flex items-center gap-2 text-sm font-medium cursor-pointer"><input id="pw-sym" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded"> Symbols</label>
+                    </div>
+                </div>
+            `;
+
+            const out = document.getElementById('pw-output');
+            const lenSlider = document.getElementById('pw-len');
+            const lenVal = document.getElementById('pw-len-val');
+            const badge = document.getElementById('pw-strength');
+            const opts = ['pw-upper', 'pw-lower', 'pw-num', 'pw-sym'].map(id => document.getElementById(id));
+
+            function generate() {
+                const len = parseInt(lenSlider.value, 10);
+                lenVal.textContent = len;
+                let chars = '';
+                if (opts[0].checked) chars += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+                if (opts[1].checked) chars += 'abcdefghijklmnopqrstuvwxyz';
+                if (opts[2].checked) chars += '0123456789';
+                if (opts[3].checked) chars += '!@#$%^&*()_+-=[]{}|;:,.<>?';
+                if (!chars) { chars = 'abcdefghijklmnopqrstuvwxyz'; opts[1].checked = true; }
+
+                const arr = new Uint32Array(len);
+                window.crypto.getRandomValues(arr);
+                let pw = '';
+                for (let i = 0; i < len; i++) {
+                    pw += chars[arr[i] % chars.length];
+                }
+                out.value = pw;
+
+                const activeTypes = opts.filter(o => o.checked).length;
+                if (len >= 14 && activeTypes >= 3) {
+                    badge.textContent = 'Very Strong';
+                    badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400';
+                } else if (len >= 10 && activeTypes >= 2) {
+                    badge.textContent = 'Strong';
+                    badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-400';
+                } else {
+                    badge.textContent = 'Weak';
+                    badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400';
+                }
+            }
+
+            lenSlider.addEventListener('input', generate);
+            opts.forEach(o => o.addEventListener('change', generate));
+            document.getElementById('pw-generate').addEventListener('click', generate);
+            document.getElementById('pw-copy').addEventListener('click', () => copyToClipboard(out.value, 'Password copied!'));
+            generate();
+        }
+
+        // ==========================================================
+        // TOOL 4: QR Code Generator
+        // ==========================================================
+        function initQrGenerator() {
+            workspaceCard.innerHTML = `
+                <h2 class="text-2xl font-extrabold mb-1">QR Code Generator</h2>
+                <p class="text-sm text-slate-600 dark:text-slate-400 mb-6">Enter any URL or text to instantly generate a crisp, downloadable QR code.</p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                    <div class="sm:col-span-2">
+                        <label for="qr-text" class="block text-sm font-medium mb-1.5">URL or Text</label>
+                        <input id="qr-text" type="text" value="https://toolnest.example" placeholder="Enter URL or text..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+                    </div>
+                    <div>
+                        <label for="qr-size" class="block text-sm font-medium mb-1.5">Size</label>
+                        <select id="qr-size" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+                            <option value="180">Small (180×180)</option>
+                            <option value="240" selected>Medium (240×240)</option>
+                            <option value="320">Large (320×320)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex flex-col items-center justify-center p-8 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 mb-5">
+                    <div id="qrcode-container" class="bg-white p-4 rounded-2xl shadow-sm"></div>
+                </div>
+
+                <div class="flex justify-center gap-3">
+                    <button id="qr-btn" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm transition">Generate QR Code</button>
+                    <button id="qr-download" class="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-sm transition">Download PNG</button>
+                </div>
+            `;
+
+            const textInput = document.getElementById('qr-text');
+            const sizeSelect = document.getElementById('qr-size');
+            const container = document.getElementById('qrcode-container');
+
+            function buildQR() {
+                const text = textInput.value.trim() || 'https://toolnest.example';
+                const size = parseInt(sizeSelect.value, 10);
+                container.innerHTML = '';
+                new QRCode(container, {
+                    text: text,
+                    width: size,
+                    height: size,
+                    colorDark: '#0f172a',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+            }
+
+            document.getElementById('qr-btn').addEventListener('click', buildQR);
+            sizeSelect.addEventListener('change', buildQR);
+            textInput.addEventListener('keyup', (e) => { if (e.key === 'Enter') buildQR(); });
+
+            document.getElementById('qr-download').addEventListener('click', () => {
+                const canvas = container.querySelector('canvas');
+                const img = container.querySelector('img');
+                const link = document.createElement('a');
+                link.download = 'toolnest-qrcode.png';
+                if (canvas) {
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                } else if (img && img.src) {
+                    link.href = img.src;
+                    link.click();
+                }
+                showToast('QR code downloaded!');
+            });
+
+            buildQR();
+        }
+
+        // ==========================================================
+        // TOOL 5: Smart Percentage & Discount Calculator
+        // ==========================================================
+        function initPercentageCalculator() {
+            workspaceCard.innerHTML = `
+                <h2 class="text-2xl font-extrabold mb-1">Percentage & Discount Calculator</h2>
+                <p class="text-sm text-slate-600 dark:text-slate-400 mb-6">Three everyday calculators in one clean view.</p>
+
+                <div class="space-y-6">
+                    <!-- What is X% of Y? -->
+                    <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+                        <h3 class="text-sm font-bold text-slate-700 dark:text-slate-300 mb-3">1. What is X% of Y?</h3>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <input id="p1-x" type="number" value="20" class="w-24 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm">
+                            <span class="text-sm font-medium">% of</span>
+                            <input id="p1-y" type="number" value="500" class="w-28 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm">
+                            <span class="text-sm font-medium">=</span>
+                            <span id="p1-res" class="text-lg font-extrabold text-brand-600 dark:text-brand-400">100</span>
+                        </div>
+                    </div>
+
+                    <!-- Discount Calculator -->
+                    <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+                        <h3 class="text-sm font-bold text-slate-700 dark:text-slate-300 mb-3">2. Final Price After Discount</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-3">
+                            <div>
+                                <label class="block text-xs text-slate-500 mb-1">Original Price</label>
+                                <input id="d-price" type="number" value="1000" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-500 mb-1">Discount (%)</label>
+                                <input id="d-pct" type="number" value="25" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm">
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-6 text-sm">
+                            <span>Final Price: <strong id="d-final" class="text-lg text-emerald-600 dark:text-emerald-400">750</strong></span>
+                            <span>You Save: <strong id="d-save" class="text-lg text-slate-800 dark:text-slate-200">250</strong></span>
+                        </div>
+                    </div>
+
+                    <!-- Percentage Change -->
+                    <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+                        <h3 class="text-sm font-bold text-slate-700 dark:text-slate-300 mb-3">3. Percentage Change</h3>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <span class="text-sm">From</span>
+                            <input id="c-from" type="number" value="200" class="w-24 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm">
+                            <span class="text-sm">to</span>
+                            <input id="c-to" type="number" value="250" class="w-24 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm">
+                            <span class="text-sm">=</span>
+                            <span id="c-res" class="text-lg font-extrabold text-brand-600 dark:text-brand-400">+25%</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            function calc() {
+                const x = parseFloat(document.getElementById('p1-x').value) || 0;
+                const y = parseFloat(document.getElementById('p1-y').value) || 0;
+                document.getElementById('p1-res').textContent = ((x / 100) * y).toLocaleString(undefined, { maximumFractionDigits: 2 });
+
+                const price = parseFloat(document.getElementById('d-price').value) || 0;
+                const pct = parseFloat(document.getElementById('d-pct').value) || 0;
+                const save = (price * pct) / 100;
+                document.getElementById('d-save').textContent = save.toLocaleString(undefined, { maximumFractionDigits: 2 });
+                document.getElementById('d-final').textContent = (price - save).toLocaleString(undefined, { maximumFractionDigits: 2 });
+
+                const from = parseFloat(document.getElementById('c-from').value) || 0;
+                const to = parseFloat(document.getElementById('c-to').value) || 0;
+                const cRes = document.getElementById('c-res');
+                if (from === 0) {
+                    cRes.textContent = 'N/A';
+                } else {
+                    const diff = ((to - from) / from) * 100;
+                    cRes.textContent = `${diff > 0 ? '+' : ''}${diff.toFixed(2)}%`;
+                }
+            }
+
+            ['p1-x', 'p1-y', 'd-price', 'd-pct', 'c-from', 'c-to'].forEach(id => {
+                document.getElementById(id).addEventListener('input', calc);
+            });
+            calc();
+        }
+
+        // ==========================================================
+        // TOOL 6: Age Calculator
+        // ==========================================================
+        function initAgeCalculator() {
+            workspaceCard.innerHTML = `
+                <h2 class="text-2xl font-extrabold mb-1">Exact Age Calculator</h2>
+                <p class="text-sm text-slate-600 dark:text-slate-400 mb-6">Pick your date of birth to see your exact age and next birthday countdown.</p>
+
+                <div class="max-w-sm mb-6">
+                    <label for="dob-input" class="block text-sm font-medium mb-2">Date of Birth</label>
+                    <input id="dob-input" type="date" class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+                </div>
+
+                <div id="age-result" class="hidden space-y-4">
+                    <div class="grid grid-cols-3 gap-4 text-center">
+                        <div class="p-5 rounded-2xl bg-brand-50 dark:bg-brand-500/10 border border-brand-100 dark:border-brand-500/20">
+                            <p id="age-years" class="text-3xl font-extrabold text-brand-600 dark:text-brand-400">0</p>
+                            <p class="text-xs font-semibold text-slate-600 dark:text-slate-400 mt-1">Years</p>
+                        </div>
+                        <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+                            <p id="age-months" class="text-3xl font-extrabold">0</p>
+                            <p class="text-xs font-semibold text-slate-600 dark:text-slate-400 mt-1">Months</p>
+                        </div>
+                        <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+                            <p id="age-days" class="text-3xl font-extrabold">0</p>
+                            <p class="text-xs font-semibold text-slate-600 dark:text-slate-400 mt-1">Days</p>
+                        </div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-center text-sm font-medium text-emerald-800 dark:text-emerald-300" id="age-next-bday"></div>
+                </div>
+            `;
+
+            const dobInput = document.getElementById('dob-input');
+            const resBox = document.getElementById('age-result');
+
+            dobInput.max = new Date().toISOString().split('T')[0];
+
+            dobInput.addEventListener('change', () => {
+                if (!dobInput.value) return;
+                const dob = new Date(dobInput.value + 'T00:00:00');
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+
+                if (dob > today) {
+                    showToast('Please select a date in the past.');
+                    resBox.classList.add('hidden');
+                    return;
+                }
+
+                let years = today.getFullYear() - dob.getFullYear();
+                let months = today.getMonth() - dob.getMonth();
+                let days = today.getDate() - dob.getDate();
+
+                if (days < 0) {
+                    months--;
+                    const prevMonth = new Date(today.getFullYear(), today.getMonth(), 0);
+                    days += prevMonth.getDate();
+                }
+                if (months < 0) {
+                    years--;
+                    months += 12;
+                }
+
+                document.getElementById('age-years').textContent = years;
+                document.getElementById('age-months').textContent = months;
+                document.getElementById('age-days').textContent = days;
+
+                let nextBday = new Date(today.getFullYear(), dob.getMonth(), dob.getDate());
+                if (nextBday < today) nextBday.setFullYear(today.getFullYear() + 1);
+                const diffDays = Math.ceil((nextBday - today) / (1000 * 60 * 60 * 24));
+                document.getElementById('age-next-bday').textContent =
+                    diffDays === 0 ? '🎉 Happy Birthday! Today is your birthday!' : `🎂 ${diffDays} day${diffDays === 1 ? '' : 's'} remaining until your next birthday.`;
+
+                resBox.classList.remove('hidden');
+            });
+        }
+    </script>
+</body>
+</html>
